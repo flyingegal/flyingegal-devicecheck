@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLYINGEGAL DeviceCheck — Universal Hardware & Lifecycle Audit Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"SF Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #F5F5F7;
+      --bg-card: rgba(255, 255, 255, 0.84);
+      --bg-card-solid: #FFFFFF;
+      --border-hairline: rgba(0, 0, 0, 0.08);
+      --text-primary: #1D1D1F;
+      --text-secondary: #6E6E73;
+      --accent-blue: #007AFF;
+      --status-pass: #34C759;
+      --status-warn: #FF9F0A;
+      --status-fail: #FF3B30;
+    }
+    html.dark {
+      --bg-canvas: #0B0B0F;
+      --bg-card: rgba(22, 22, 29, 0.82);
+      --bg-card-solid: #16161D;
+      --border-hairline: rgba(255, 255, 255, 0.10);
+      --text-primary: #F5F5F7;
+      --text-secondary: #9898A6;
+      --accent-blue: #0A84FF;
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-hairline);
+      border-radius: 20px;
+      box-shadow: 0 4px 24px -6px rgba(0, 0, 0, 0.06);
+    }
+    html.dark .glass-card {
+      box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.45);
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .key-cap {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card-solid);
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      user-select: none;
+      transition: transform 0.06s ease, background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .key-cap.active {
+      background: #007AFF;
+      color: #fff;
+      border-color: #007AFF;
+      transform: scale(0.95);
+    }
+    .key-cap.tested {
+      background: rgba(52, 199, 89, 0.18);
+      border-color: #34C759;
+      color: #168034;
+    }
+    html.dark .key-cap.tested {
+      background: rgba(52, 199, 89, 0.22);
+      color: #6EE78F;
+    }
+    .key-cap.stuck {
+      background: #FF3B30 !important;
+      color: #fff !important;
+      border-color: #FF3B30 !important;
+      animation: pulseStuck 0.8s infinite;
+    }
+    @keyframes pulseStuck {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill-pass { background: rgba(52, 199, 89, 0.15); color: #198737; }
+    html.dark .pill-pass { background: rgba(52, 199, 89, 0.2); color: #5CE07E; }
+    .pill-warn { background: rgba(255, 159, 10, 0.16); color: #B26B00; }
+    html.dark .pill-warn { background: rgba(255, 159, 10, 0.22); color: #FFB340; }
+    .pill-fail { background: rgba(255, 59, 48, 0.15); color: #C9231B; }
+    html.dark .pill-fail { background: rgba(255, 59, 48, 0.22); color: #FF6961; }
+    .pill-untested { background: rgba(142, 142, 147, 0.16); color: #636366; }
+    html.dark .pill-untested { background: rgba(142, 142, 147, 0.22); color: #AEAEB2; }
+    .pill-na { background: rgba(142, 142, 147, 0.12); color: #8E8E93; border: 1px dashed rgba(142,142,147,0.4); }
+
+    .tab-btn {
+      transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    .tab-btn.active {
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    html.dark .tab-btn.active {
+      background: #2C2C35;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Print Styles for Single-Page A4/Letter Certificate */
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+      }
+      .no-print { display: none !important; }
+      #tab-certificate { display: block !important; }
+      #certificateDocument {
+        box-shadow: none !important;
+        border: 1.5px solid #D1D5DB !important;
+        background: #FFFFFF !important;
+        color: #111827 !important;
+        padding: 20px !important;
+        border-radius: 12px !important;
+      }
+      #certificateDocument * {
+        color: #111827 !important;
+        border-color: #E5E7EB !important;
+      }
+      .print-badge-pass { background: #DCFCE7 !important; color: #166534 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-badge-warn { background: #FEF3C7 !important; color: #92400E !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-badge-fail { background: #FEE2E2 !important; color: #991B1B !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-badge-na { background: #F3F4F6 !important; color: #4B5563 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="no-print sticky top-0 z-40 border-b border-black/10 dark:border-white/10 bg-[#F5F5F7]/85 dark:bg-[#0B0B0F]/85 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#007AFF] to-[#5856D6] flex items-center justify-center shadow-md shrink-0">
+          <!-- Minimalist Geometric Wing/Shield Emblem -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M7.5 11.5L12 8l4.5 3.5"/>
+            <path d="M9 14.5L12 12l3 2.5"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-[0.12em] text-sm sm:text-base uppercase">FLYINGEGAL</span>
+            <span class="hidden md:inline-block text-xs font-medium text-neutral-500 dark:text-neutral-400">DeviceCheck</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            100% Client-Side &bull; Zero Telemetry &bull; Open Audit
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Reset & Theme Toggle -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="resetAllAudits()" class="text-xs font-semibold px-3 py-1.5 rounded-full border border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 transition">
+          Reset Audit
+        </button>
+        <div class="inline-flex items-center p-1 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10" role="group" aria-label="Theme toggle">
+          <button id="btnThemeLight" onclick="setTheme('light')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition bg-white text-black shadow-sm">Light</button>
+          <button id="btnThemeDark" onclick="setTheme('dark')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition text-neutral-500 dark:text-neutral-300">Dark</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- LIVE OVERALL DEVICE READINESS SCORE HEADER -->
+    <section class="no-print glass-card p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-5 w-full md:w-auto">
+        <!-- Apple-Watch-Style Circular Progress Ring -->
+        <div class="relative w-20 h-20 shrink-0">
+          <svg class="w-20 h-20 -rotate-90" viewBox="0 0 88 88">
+            <circle cx="44" cy="44" r="37" fill="none" stroke="currentColor" class="text-black/10 dark:text-white/10" stroke-width="8" />
+            <circle id="readinessRing" cx="44" cy="44" r="37" fill="none" stroke="#34C759" stroke-width="8" stroke-linecap="round"
+              stroke-dasharray="232.48" stroke-dashoffset="232.48" style="transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="readinessPercent" class="text-lg font-extrabold tabular leading-none">0%</span>
+            <span class="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mt-0.5">Ready</span>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Universal Hardware &amp; Lifecycle Audit</h1>
+            <span id="overallStatusPill" class="status-pill pill-untested">In Progress</span>
+          </div>
+          <p id="readinessSubtitle" class="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+            Run instant browser hardware tests or import a PowerShell JSON audit to verify device health.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300 tabular">
+            <span>Hardware Lab: <strong id="summaryHwCount">0/6</strong></span>
+            <span>&bull;</span>
+            <span>OS &amp; Refurb Audit: <strong id="summaryOsStatus">Not Imported</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-start md:justify-end">
+        <button onclick="switchTab('os-audit'); loadDemoJson('refurb')" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition">
+          Try Refurb Demo JSON
+        </button>
+        <button onclick="switchTab('certificate')" class="px-4 py-2 rounded-full text-xs font-semibold bg-[#007AFF] text-white hover:bg-[#0066D6] shadow-sm transition">
+          Open Certificate &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- 5-TAB SEGMENTED NAVIGATION BAR -->
+    <nav class="no-print overflow-x-auto no-scrollbar">
+      <div class="inline-flex min-w-full sm:min-w-0 p-1.5 rounded-2xl bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 gap-1">
+        <button data-tab="hardware" onclick="switchTab('hardware')" class="tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2">
+          <span>1. Hardware Lab</span>
+          <span id="navBadgeHardware" class="text-[10px] px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 tabular">0/6</span>
+        </button>
+        <button data-tab="os-audit" onclick="switchTab('os-audit')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-neutral-600 dark:text-neutral-300 flex items-center gap-2">
+          <span>2. Deep OS &amp; Refurb Audit</span>
+          <span id="navBadgeOs" class="text-[10px] px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15">JSON</span>
+        </button>
+        <button data-tab="playbook" onclick="switchTab('playbook')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-neutral-600 dark:text-neutral-300">
+          3. IT Handover Playbook
+        </button>
+        <button data-tab="certificate" onclick="switchTab('certificate')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-neutral-600 dark:text-neutral-300">
+          4. Verified Certificate
+        </button>
+        <button data-tab="trust" onclick="switchTab('trust')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-neutral-600 dark:text-neutral-300">
+          5. Trust &amp; Security
+        </button>
+      </div>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: INSTANT BROWSER HARDWARE LAB                                   -->
+    <!-- ===================================================================== -->
+    <div id="tab-hardware" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- 1. INTERACTIVE KEYBOARD MATRIX TESTER -->
+        <div class="glass-card p-5 lg:col-span-2 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <span>1. Interactive Keyboard Matrix Tester</span>
+                <span id="status-keyboard" class="status-pill pill-untested">Untested</span>
+              </h2>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400">Press keys on your physical keyboard to verify switches, latency, and stuck-key detection.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="resetKeyboard()" class="text-xs px-2.5 py-1 rounded-full border border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10">Reset</button>
+              <button onclick="setModuleStatus('keyboard','PASS')" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25">Pass</button>
+              <button onclick="setModuleStatus('keyboard','FAIL')" class="text-xs font-semibold px-3 py-1 rounded-full bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25">Fail</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 text-xs tabular bg-black/[0.03] dark:bg-white/[0.04] px-3.5 py-2 rounded-xl">
+            <span>Keys Tested: <strong id="kbTestedCount">0</strong></span>
+            <span>Last Key: <strong id="kbLastKey" class="font-mono">—</strong></span>
+            <span>Code: <strong id="kbLastCode" class="font-mono">—</strong></span>
+            <span>Keydown Latency: <strong id="kbLatency">—</strong></span>
+            <span id="stuckKeyAlert" class="hidden text-red-600 dark:text-red-400 font-bold">⚠ Stuck Key Detected (&gt;2s)</span>
+          </div>
+
+          <!-- Visual Keyboard Matrix -->
+          <div id="keyboardMatrix" class="overflow-x-auto pb-1 space-y-1.5"></div>
+        </div>
+
+        <!-- 2. TRACKPAD & MOUSE PRECISION TESTER -->
+        <div class="glass-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <span>2. Trackpad &amp; Mouse Precision</span>
+                <span id="status-mouse" class="status-pill pill-untested">Untested</span>
+              </h2>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400">Move, left/right/middle click, double-click, and scroll inside the pad.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="resetMousePad()" class="text-xs px-2.5 py-1 rounded-full border border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10">Reset</button>
+              <button onclick="setModuleStatus('mouse','PASS')" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Pass</button>
+              <button onclick="setModuleStatus('mouse','FAIL')" class="text-xs font-semibold px-3 py-1 rounded-full bg-red-500/15 text-red-700 dark:text-red-300">Fail</button>
+            </div>
+          </div>
+
+          <div id="mousePad" oncontextmenu="return false;" class="relative h-44 rounded-2xl border border-dashed border-black/20 dark:border-white/20 bg-black/[0.02] dark:bg-white/[0.03] flex flex-col items-center justify-center select-none cursor-crosshair overflow-hidden">
+            <div id="mouseCrosshair" class="pointer-events-none absolute w-3 h-3 rounded-full bg-[#007AFF]/70 -translate-x-1/2 -translate-y-1/2 hidden"></div>
+            <span class="text-xs font-medium text-neutral-400 pointer-events-none">Interactive Sensor Pad (Right-click enabled)</span>
+            <span id="mouseCoords" class="text-sm font-mono font-bold tabular mt-1 pointer-events-none">X: 0 | Y: 0</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs tabular">
+            <div class="p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+              <div class="text-neutral-500">Left Click</div>
+              <div id="mouseLeft" class="font-bold text-sm">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+              <div class="text-neutral-500">Right Click</div>
+              <div id="mouseRight" class="font-bold text-sm">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+              <div class="text-neutral-500">Middle / Scroll</div>
+              <div id="mouseScroll" class="font-bold text-sm">0 / —</div>
+            </div>
+            <div class="p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+              <div class="text-neutral-500">Dbl-Click ms</div>
+              <div id="mouseDblSpeed" class="font-bold text-sm">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. MULTI-TOUCH & TOUCHSCREEN CANVAS -->
+        <div class="glass-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <span>3. Multi-Touch &amp; 9-Zone Digitizer</span>
+                <span id="status-touch" class="status-pill pill-untested">Untested</span>
+              </h2>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400">Draw or tap all 9 edge/corner targets (ideal for 2-in-1 convertibles).</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="resetTouchCanvas()" class="text-xs px-2.5 py-1 rounded-full border border-black/10 dark:border-white/15">Clear</button>
+              <button onclick="setModuleStatus('touch','PASS')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Pass</button>
+              <button onclick="setModuleStatus('touch','FAIL')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-500/15 text-red-700 dark:text-red-300">Fail</button>
+              <button onclick="setModuleStatus('touch','NA')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-neutral-500/15 text-neutral-600 dark:text-neutral-300" title="Mark Not Applicable (non-touchscreen)">N/A</button>
+            </div>
+          </div>
+
+          <div class="relative h-44 rounded-2xl overflow-hidden border border-black/10 dark:border-white/15 bg-black/[0.02] dark:bg-white/[0.03]">
+            <canvas id="touchCanvas" class="w-full h-full touch-none block"></canvas>
+            <!-- 9-Zone Dead-Zone Target Overlay -->
+            <div id="touchZones" class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">
+              <div data-zone="0" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">TL</div>
+              <div data-zone="1" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">TC</div>
+              <div data-zone="2" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">TR</div>
+              <div data-zone="3" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">ML</div>
+              <div data-zone="4" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">C</div>
+              <div data-zone="5" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">MR</div>
+              <div data-zone="6" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">BL</div>
+              <div data-zone="7" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">BC</div>
+              <div data-zone="8" class="border border-dashed border-black/10 dark:border-white/10 flex items-center justify-center text-[10px] font-bold text-neutral-400">BR</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs tabular text-neutral-600 dark:text-neutral-300">
+            <span>Active Touch Points: <strong id="touchActivePoints">0</strong> (Max: <strong id="touchMaxPoints">0</strong>)</span>
+            <span>Zones Hit: <strong id="touchZonesHit">0/9</strong></span>
+          </div>
+        </div>
+
+        <!-- 4. DISPLAY & DEAD-PIXEL INSPECTOR -->
+        <div class="glass-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <span>4. Display &amp; Dead-Pixel Inspector</span>
+                <span id="status-display" class="status-pill pill-untested">Untested</span>
+              </h2>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400">Fullscreen RGB/White/Black dead-pixel check &amp; live Hz refresh rate.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="setModuleStatus('display','PASS')" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Pass</button>
+              <button onclick="setModuleStatus('display','FAIL')" class="text-xs font-semibold px-3 py-1 rounded-full bg-red-500/15 text-red-700 dark:text-red-300">Fail</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-xs tabular">
+            <div class="p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+              <div class="text-neutral-500">Resolution</div>
+              <div id="dispRes" class="font-bold text-sm">—</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+              <div class="text-neutral-500">Pixel Ratio</div>
+              <div id="dispDpr" class="font-bold text-sm">—</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+              <div class="flex items-center justify-between gap-1 text-neutral-500">
+                <span>Refresh Rate</span>
+                <button onclick="initDisplayMetrics()" class="text-[10px] font-semibold text-[#007AFF] hover:underline">Re-test</button>
+              </div>
+              <div id="dispHz" class="font-bold text-sm text-[#007AFF]">Measuring...</div>
+            </div>
+          </div>
+
+          <button onclick="startDeadPixelTest()" class="w-full py-2.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-xs font-semibold transition shadow-sm">
+            Launch Fullscreen Dead-Pixel &amp; Banding Cycle (Click to Cycle, Esc to Exit)
+          </button>
+        </div>
+
+        <!-- 5. WEBCAM, MICROPHONE & STEREO SPEAKERS -->
+        <div class="glass-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <span>5. Webcam, Mic &amp; Stereo Speakers</span>
+                <span id="status-av" class="status-pill pill-untested">Untested</span>
+              </h2>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400">Live camera preview, Web Audio mic dB meter, and L/R speaker tone sweep.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="setModuleStatus('av','PASS')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Pass</button>
+              <button onclick="setModuleStatus('av','FAIL')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-500/15 text-red-700 dark:text-red-300">Fail</button>
+              <button onclick="setModuleStatus('av','NA')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-neutral-500/15 text-neutral-600 dark:text-neutral-300">N/A</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Webcam -->
+            <div class="space-y-2">
+              <div class="relative h-32 rounded-xl bg-black/90 overflow-hidden flex items-center justify-center">
+                <video id="webcamVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                <span id="webcamPlaceholder" class="text-[11px] text-neutral-400">Camera Off</span>
+                <span id="webcamInfo" class="absolute bottom-1.5 left-2 text-[10px] font-mono bg-black/60 text-white px-1.5 py-0.5 rounded hidden"></span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="btnToggleAv" onclick="toggleAvStream()" class="flex-1 py-1.5 rounded-lg bg-[#007AFF] text-white text-xs font-semibold">Start Cam &amp; Mic</button>
+                <button onclick="toggleWebcamMirror()" class="px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/15 text-xs font-semibold">Mirror</button>
+                <button onclick="takeWebcamSnapshot()" class="px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/15 text-xs font-semibold">Snapshot</button>
+              </div>
+            </div>
+
+            <!-- Mic & Speakers -->
+            <div class="space-y-2.5 flex flex-col justify-between">
+              <div class="p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] space-y-1.5">
+                <div class="flex justify-between text-[11px] font-semibold">
+                  <span>Mic Input Level</span>
+                  <span id="micDbReadout" class="tabular font-mono">— dB</span>
+                </div>
+                <canvas id="micWaveCanvas" class="w-full h-12 rounded-lg bg-black/5 dark:bg-black/30"></canvas>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="playStereoTone(-1, 440)" class="py-1.5 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-[#007AFF] hover:text-white text-xs font-semibold transition">Left Ch</button>
+                <button onclick="playStereoTone(1, 523.25)" class="py-1.5 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-[#007AFF] hover:text-white text-xs font-semibold transition">Right Ch</button>
+                <button onclick="playStereoSweep()" class="py-1.5 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-[#007AFF] hover:text-white text-xs font-semibold transition">Sweep</button>
+              </div>
+            </div>
+          </div>
+          <img id="snapshotPreview" class="hidden w-32 h-20 object-cover rounded-lg border border-black/10 dark:border-white/15" alt="Webcam snapshot" />
+        </div>
+
+        <!-- 6. PORTS, USB, BLUETOOTH & NETWORK CHECK -->
+        <div class="glass-card p-5 lg:col-span-2 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <span>6. Ports, USB, Bluetooth, Battery &amp; Network Probe</span>
+                <span id="status-ports" class="status-pill pill-untested">Untested</span>
+              </h2>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400">Verify physical USB-A/C/Thunderbolt data lines, Bluetooth radio, battery status, and network latency.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="setModuleStatus('ports','PASS')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Pass</button>
+              <button onclick="setModuleStatus('ports','FAIL')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-500/15 text-red-700 dark:text-red-300">Fail</button>
+              <button onclick="setModuleStatus('ports','NA')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-neutral-500/15 text-neutral-600 dark:text-neutral-300">N/A</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-2">
+              <div class="text-xs font-bold">WebUSB / WebHID Port</div>
+              <button onclick="probeUsbDevice()" class="w-full py-1.5 rounded-lg bg-[#007AFF]/15 text-[#007AFF] hover:bg-[#007AFF]/25 text-xs font-semibold">Probe USB Device</button>
+              <div id="usbResult" class="text-[11px] text-neutral-500 dark:text-neutral-400 break-words">Plug in a mouse/flash drive &amp; click probe.</div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-2">
+              <div class="text-xs font-bold">Web Bluetooth Radio</div>
+              <button onclick="probeBluetooth()" class="w-full py-1.5 rounded-lg bg-[#007AFF]/15 text-[#007AFF] hover:bg-[#007AFF]/25 text-xs font-semibold">Scan Bluetooth</button>
+              <div id="btResult" class="text-[11px] text-neutral-500 dark:text-neutral-400 break-words">Checks local BT adapter visibility.</div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-1.5">
+              <div class="text-xs font-bold">Live Battery API</div>
+              <div id="batteryApiStatus" class="text-sm font-bold tabular">Checking...</div>
+              <div id="batteryApiDetail" class="text-[11px] text-neutral-500 dark:text-neutral-400">—</div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-1.5">
+              <div class="text-xs font-bold flex items-center justify-between">
+                <span>Network &amp; Latency</span>
+                <button onclick="pingNetwork()" class="text-[11px] text-[#007AFF] hover:underline">Ping</button>
+              </div>
+              <div id="netStatus" class="text-sm font-bold tabular">Checking...</div>
+              <div id="netLatency" class="text-[11px] text-neutral-500 dark:text-neutral-400">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: DEEP OS, REFURB & SECURITY AUDIT (POWERSHELL COLLECTOR)        -->
+    <!-- ===================================================================== -->
+    <div id="tab-os-audit" class="tab-panel hidden space-y-6">
+      <div class="glass-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold">Deep OS, Refurbished Health &amp; MDM Security Audit</h2>
+            <p class="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">
+              Browsers sandbox hardware for security and cannot read BIOS serials, NVMe SMART wear, battery design mWh, or corporate MDM/Computrace locks. Run our transparent, read-only PowerShell collector locally and drop the generated <code class="font-mono">flyingegal-audit.json</code> below.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button onclick="copyCollectorScript()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10">Copy .PS1</button>
+            <button onclick="downloadFile('FLYINGEGAL-Audit.ps1', PS_COLLECTOR_SCRIPT)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#007AFF] text-white hover:bg-[#0066D6]">Download .PS1</button>
+            <button onclick="downloadFile('Start-FLYINGEGAL.bat', BAT_LAUNCHER_SCRIPT)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-800 dark:bg-white text-white dark:text-black">Download .BAT</button>
+          </div>
+        </div>
+
+        <!-- Admin & SmartScreen Helper Note -->
+        <div class="px-3.5 py-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-black/5 dark:border-white/10 text-xs text-neutral-600 dark:text-neutral-300">
+          <strong>Tip:</strong> Right-click <code class="font-mono text-[#007AFF]">Start-FLYINGEGAL.bat</code> &rarr; <strong>Run as Administrator</strong> to read SMART SSD wear counters (if Windows SmartScreen appears, click <strong>More info &rarr; Run anyway</strong>).
+        </div>
+
+        <!-- Drag & Drop JSON Importer -->
+        <div id="jsonDropZone" class="border-2 border-dashed border-[#007AFF]/40 rounded-2xl p-6 text-center bg-[#007AFF]/[0.03] hover:bg-[#007AFF]/[0.06] transition cursor-pointer" onclick="document.getElementById('jsonFileInput').click()">
+          <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" onchange="handleJsonFileUpload(event)" />
+          <div class="text-sm font-bold">Drop <span class="font-mono text-[#007AFF]">flyingegal-audit.json</span> here or click to browse</div>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">100% local browser parsing &mdash; your file never leaves your device.</p>
+          <div class="flex flex-wrap justify-center gap-2 mt-4" onclick="event.stopPropagation()">
+            <button onclick="loadDemoJson('refurb')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25">
+              Load Sample Refurbished Laptop Demo (Flags Issues)
+            </button>
+            <button onclick="loadDemoJson('clean')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25">
+              Load Sample Clean Business Laptop Demo
+            </button>
+          </div>
+        </div>
+
+        <!-- Refurb / Security Alert Banners -->
+        <div id="osAlertContainer" class="space-y-2 hidden"></div>
+
+        <!-- Parsed Telemetry Cards -->
+        <div id="osTelemetryGrid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+          <!-- System & BIOS -->
+          <div class="p-4 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">System &amp; BIOS</span>
+              <span id="osBadgeSystem" class="status-pill pill-pass">Verified</span>
+            </div>
+            <div id="osModel" class="text-sm font-bold">—</div>
+            <div id="osBiosDetail" class="text-xs text-neutral-500 dark:text-neutral-400 space-y-0.5 tabular"></div>
+          </div>
+
+          <!-- CPU & RAM -->
+          <div class="p-4 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">CPU &amp; Memory</span>
+              <span class="status-pill pill-pass">OK</span>
+            </div>
+            <div id="osCpu" class="text-sm font-bold">—</div>
+            <div id="osRamDetail" class="text-xs text-neutral-500 dark:text-neutral-400 space-y-0.5 tabular"></div>
+          </div>
+
+          <!-- Battery Health -->
+          <div class="p-4 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Battery Health</span>
+              <span id="osBadgeBattery" class="status-pill pill-untested">—</span>
+            </div>
+            <div id="osBatteryHealth" class="text-2xl font-extrabold tabular">—%</div>
+            <div id="osBatteryDetail" class="text-xs text-neutral-500 dark:text-neutral-400 space-y-0.5 tabular"></div>
+          </div>
+
+          <!-- Storage SMART -->
+          <div class="p-4 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Storage &amp; SMART</span>
+              <span id="osBadgeStorage" class="status-pill pill-untested">—</span>
+            </div>
+            <div id="osStorageModel" class="text-sm font-bold">—</div>
+            <div id="osStorageSmart" class="text-xs text-neutral-500 dark:text-neutral-400 space-y-0.5 tabular"></div>
+          </div>
+
+          <!-- Corporate / MDM / Anti-Theft -->
+          <div class="p-4 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">MDM &amp; Anti-Theft</span>
+              <span id="osBadgeMdm" class="status-pill pill-untested">—</span>
+            </div>
+            <div id="osMdmSummary" class="text-sm font-bold">—</div>
+            <div id="osMdmDetail" class="text-xs text-neutral-500 dark:text-neutral-400 space-y-0.5"></div>
+          </div>
+
+          <!-- Security, Activation & Accounts -->
+          <div class="p-4 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Security &amp; Activation</span>
+              <span id="osBadgeSecurity" class="status-pill pill-untested">—</span>
+            </div>
+            <div id="osSecSummary" class="text-sm font-bold">—</div>
+            <div id="osSecDetail" class="text-xs text-neutral-500 dark:text-neutral-400 space-y-0.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inspectable Collector Script Viewer -->
+      <div class="glass-card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold">Inspectable Read-Only Script: <span class="font-mono text-[#007AFF]">FLYINGEGAL-Audit.ps1</span></h3>
+          <button onclick="copyCollectorScript()" class="text-xs font-semibold text-[#007AFF] hover:underline">Copy All</button>
+        </div>
+        <pre id="psScriptPreview" class="text-[11px] font-mono p-4 rounded-xl bg-[#111116] text-emerald-300 overflow-x-auto max-h-80 leading-relaxed"></pre>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: IT HANDOVER & OFFBOARDING PLAYBOOK                             -->
+    <!-- ===================================================================== -->
+    <div id="tab-playbook" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 1. New / Refurbished Intake Cleanup -->
+        <div class="glass-card p-5 space-y-4">
+          <div>
+            <span class="status-pill pill-warn mb-2">Stage 1</span>
+            <h2 class="text-base font-bold">New / Refurb Intake Cleanup</h2>
+            <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Disconnect lingering Work/School tenants and verify BIOS/UEFI security locks.</p>
+          </div>
+          <div class="space-y-2 text-xs">
+            <div class="p-3 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+              <strong>UEFI / BIOS Checklist:</strong>
+              <ul class="list-disc pl-4 mt-1 space-y-1 text-neutral-600 dark:text-neutral-300">
+                <li>Press <kbd class="px-1 rounded bg-black/10 dark:bg-white/10">F10</kbd> (HP) / <kbd class="px-1 rounded bg-black/10 dark:bg-white/10">F2</kbd> (Dell) / <kbd class="px-1 rounded bg-black/10 dark:bg-white/10">F1</kbd> (Lenovo) at boot.</li>
+                <li>Confirm <strong>Absolute Persistence / Computrace</strong> is Disabled or Permanently Disabled.</li>
+                <li>Confirm no unknown BIOS Supervisor Password is set.</li>
+              </ul>
+            </div>
+            <div class="flex justify-between items-center pt-1">
+              <span class="font-semibold">Leave Lingering Workplace Tenant</span>
+              <button onclick="copyText('cmdIntakeCleanup')" class="text-[#007AFF] font-semibold hover:underline">Copy</button>
+            </div>
+            <pre id="cmdIntakeCleanup" class="text-[11px] font-mono p-3 rounded-xl bg-[#111116] text-sky-300 overflow-x-auto"># Run as Administrator
+dsregcmd /status
+# Disconnect lingering Workplace/Entra join:
+dsregcmd /leave
+# Verify Windows Activation:
+slmgr /xpr</pre>
+          </div>
+        </div>
+
+        <!-- 2. Handing Over to Employee / Student -->
+        <div class="glass-card p-5 space-y-4">
+          <div>
+            <span class="status-pill pill-pass mb-2">Stage 2</span>
+            <h2 class="text-base font-bold">Employee / Student Handover</h2>
+            <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Generate least-privilege provisioning commands dynamically.</p>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">IT Admin Username</label>
+              <input id="pbAdminUser" type="text" value="ITAdmin" oninput="updatePlaybookCommands()" class="w-full px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-transparent" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">IT Admin Password</label>
+              <input id="pbAdminPass" type="text" value="ChangeMe!2026" oninput="updatePlaybookCommands()" class="w-full px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-transparent font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Recipient Standard Username</label>
+              <input id="pbStdUser" type="text" value="EmployeeUser" oninput="updatePlaybookCommands()" class="w-full px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-transparent" />
+            </div>
+            <div class="flex justify-between items-center pt-1">
+              <span class="font-semibold">Generated Provisioning Script</span>
+              <button onclick="copyText('cmdHandoverGen')" class="text-[#007AFF] font-semibold hover:underline">Copy</button>
+            </div>
+            <pre id="cmdHandoverGen" class="text-[11px] font-mono p-3 rounded-xl bg-[#111116] text-emerald-300 overflow-x-auto"></pre>
+          </div>
+        </div>
+
+        <!-- 3. Receiving Device Back (IT Offboarding) -->
+        <div class="glass-card p-5 space-y-4">
+          <div>
+            <span class="status-pill pill-fail mb-2">Stage 3</span>
+            <h2 class="text-base font-bold">Return-to-IT Offboarding</h2>
+            <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Revoke old local accounts, purge orphaned profiles, and run a full Defender scan.</p>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Departing Username to Remove</label>
+              <input id="pbRemoveUser" type="text" value="EmployeeUser" oninput="updatePlaybookCommands()" class="w-full px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-transparent" />
+            </div>
+            <div class="flex justify-between items-center pt-1">
+              <span class="font-semibold">Safe Offboarding &amp; Malware Scan</span>
+              <button onclick="copyText('cmdOffboardGen')" class="text-[#007AFF] font-semibold hover:underline">Copy</button>
+            </div>
+            <pre id="cmdOffboardGen" class="text-[11px] font-mono p-3 rounded-xl bg-[#111116] text-amber-300 overflow-x-auto"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: VERIFIED HANDOVER CERTIFICATE                                  -->
+    <!-- ===================================================================== -->
+    <div id="tab-certificate" class="tab-panel hidden space-y-6">
+      <!-- Editable Certificate Controls (Hidden on Print) -->
+      <div class="no-print glass-card p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Audit Mode</label>
+          <select id="certModeSelect" onchange="updateCertificate(); saveState();" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#1C1C24]">
+            <option value="Refurbished Verified">Refurbished Verified</option>
+            <option value="Brand New Intake">Brand New Intake</option>
+            <option value="Employee Handover">Employee Handover</option>
+            <option value="Return Offboarding">Return Offboarding</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Inspector / IT Admin</label>
+          <input id="certInspectorInput" type="text" placeholder="e.g., Alex Rivera" oninput="updateCertificate(); saveState();" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-transparent" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Recipient / Buyer</label>
+          <input id="certRecipientInput" type="text" placeholder="e.g., Jordan Lee" oninput="updateCertificate(); saveState();" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-transparent" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Organization / Store</label>
+          <input id="certOrgInput" type="text" placeholder="e.g., Acme IT Dept" oninput="updateCertificate(); saveState();" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-transparent" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Asset Tag / Serial</label>
+          <input id="certSerialInput" type="text" placeholder="Auto-filled from JSON" oninput="updateCertificate(); saveState();" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-transparent font-mono" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-5 flex justify-end pt-1">
+          <button onclick="window.print()" class="px-5 py-2.5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white font-semibold shadow-sm transition">
+            Print / Save as PDF Certificate
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Certificate Document -->
+      <article id="certificateDocument" class="glass-card p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-black/10 dark:border-white/10 pb-5">
+          <div>
+            <div class="text-xs font-extrabold tracking-[0.16em] uppercase text-[#007AFF]">FLYINGEGAL DeviceCheck</div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">Verified Device Lifecycle Certificate</h2>
+            <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">100% Client-Side Hardware &amp; OS Integrity Verification Record</p>
+          </div>
+          <div class="text-right text-xs tabular">
+            <div id="certModeDisplay" class="inline-block px-3 py-1 rounded-full font-bold bg-[#007AFF]/15 text-[#007AFF] mb-1">Refurbished Verified</div>
+            <div class="text-neutral-500 dark:text-neutral-400">Issued: <span id="certTimestamp">—</span></div>
+            <div class="font-bold mt-0.5">Readiness Score: <span id="certScoreDisplay">0%</span></div>
+          </div>
+        </div>
+
+        <!-- Metadata Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <div><span class="text-neutral-500 block">Inspector / IT Admin</span><strong id="certInspectorDisplay">—</strong></div>
+          <div><span class="text-neutral-500 block">Recipient / Buyer</span><strong id="certRecipientDisplay">—</strong></div>
+          <div><span class="text-neutral-500 block">Organization</span><strong id="certOrgDisplay">—</strong></div>
+          <div><span class="text-neutral-500 block">Asset Tag / Serial</span><strong id="certSerialDisplay" class="font-mono">—</strong></div>
+        </div>
+
+        <!-- Verification Matrix Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-black/10 dark:border-white/10 text-neutral-500 uppercase tracking-wider text-[10px]">
+                <th class="py-2 pr-3">Audit Category</th>
+                <th class="py-2 pr-3">Observed Telemetry / Details</th>
+                <th class="py-2 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="certMatrixBody" class="divide-y divide-black/5 dark:divide-white/5"></tbody>
+          </table>
+        </div>
+
+        <!-- Cryptographic SHA-256 Digest + Deterministic SVG Seal -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4 border-t border-black/10 dark:border-white/10">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Deterministic SHA-256 Verification Hash</div>
+            <div id="certSha256" class="font-mono text-[11px] break-all text-neutral-700 dark:text-neutral-300 bg-black/[0.03] dark:bg-white/[0.04] p-2.5 rounded-lg">Computing...</div>
+            <p class="text-[10px] text-neutral-500">Computed locally via Web Crypto API (<code class="font-mono">crypto.subtle.digest</code>) over the combined hardware &amp; OS audit payload (with deterministic offline fallback).</p>
+          </div>
+          <div class="flex flex-col items-center shrink-0">
+            <div id="certQrSeal" class="w-20 h-20 p-1 bg-white rounded-lg border border-black/10"></div>
+            <span class="text-[9px] font-mono uppercase tracking-wider text-neutral-500 mt-1">Visual Seal</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: TRUST, SECURITY & OPEN VERIFICATION                            -->
+    <!-- ===================================================================== -->
+    <div id="tab-trust" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass-card p-6 space-y-3">
+          <h2 class="text-base font-bold">Zero-Server / Zero-Telemetry Architecture</h2>
+          <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
+            <strong>FLYINGEGAL DeviceCheck</strong> runs 100% inside your browser's local memory. No diagnostic results, serial numbers, webcam frames, microphone audio, or PowerShell JSON files are ever uploaded to a backend server.
+          </p>
+          <ul class="text-xs text-neutral-600 dark:text-neutral-300 space-y-1.5 list-disc pl-4">
+            <li><strong>Read-Only Collector:</strong> <code class="font-mono">FLYINGEGAL-Audit.ps1</code> uses only standard Microsoft CIM/WMI cmdlets and never modifies registry keys or user accounts.</li>
+            <li><strong>Verifiable Checksum:</strong> Verify script integrity in PowerShell using <code class="font-mono">Get-FileHash .\FLYINGEGAL-Audit.ps1 -Algorithm SHA256</code>.</li>
+            <li><strong>Offline Capable:</strong> Save this single HTML file to a USB drive to audit air-gapped machines.</li>
+          </ul>
+        </div>
+
+        <div class="glass-card p-6 space-y-3">
+          <h2 class="text-base font-bold">How FLYINGEGAL Compares</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-black/10 dark:border-white/10 text-neutral-500">
+                  <th class="py-2 pr-2">Capability</th>
+                  <th class="py-2 pr-2">FLYINGEGAL</th>
+                  <th class="py-2 pr-2">Enterprise ITAM</th>
+                  <th class="py-2">Manual Check</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-black/5 dark:divide-white/5">
+                <tr><td class="py-2 pr-2 font-medium">Cost &amp; Setup</td><td class="py-2 pr-2 text-emerald-600 dark:text-emerald-400 font-bold">Free / Instant</td><td class="py-2 pr-2">$$$ + Agents</td><td class="py-2">Free / Slow</td></tr>
+                <tr><td class="py-2 pr-2 font-medium">Physical I/O Lab</td><td class="py-2 pr-2 text-emerald-600 dark:text-emerald-400 font-bold">Full Browser Suite</td><td class="py-2 pr-2">Rarely Included</td><td class="py-2">Ad-hoc</td></tr>
+                <tr><td class="py-2 pr-2 font-medium">Battery/SSD/MDM</td><td class="py-2 pr-2 text-emerald-600 dark:text-emerald-400 font-bold">1-Click PS1 JSON</td><td class="py-2 pr-2">Automated</td><td class="py-2">CLI commands</td></tr>
+                <tr><td class="py-2 pr-2 font-medium">Handover Proof</td><td class="py-2 pr-2 text-emerald-600 dark:text-emerald-400 font-bold">SHA-256 PDF</td><td class="py-2 pr-2">Proprietary</td><td class="py-2">None</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FULLSCREEN DEAD-PIXEL OVERLAY -->
+  <div id="deadPixelOverlay" class="fixed inset-0 z-50 hidden cursor-pointer select-none flex items-center justify-center" onclick="cycleDeadPixelColor()">
+    <div id="deadPixelHud" class="px-4 py-2 rounded-full bg-black/60 text-white text-xs font-semibold backdrop-blur-md">
+      Pure Red &bull; Click anywhere to cycle &bull; Press ESC to exit
+    </div>
+  </div>
+
+  <!-- FLOATING iOS TOAST NOTIFICATION BANNER -->
+  <div id="toastBanner" class="no-print fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300 ease-out">
+    <div id="toastPill" class="px-4 py-2.5 rounded-full backdrop-blur-xl shadow-lg border border-black/10 dark:border-white/15 bg-white/90 dark:bg-[#1C1C24]/90 text-xs font-semibold flex items-center gap-2 max-w-sm">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-[#007AFF] shrink-0"></span>
+      <span id="toastMessage"></span>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       iOS TOAST NOTIFICATION HELPER
+    ========================================================================= */
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const dot = document.getElementById('toastDot');
+      const msgEl = document.getElementById('toastMessage');
+      if (!banner || !dot || !msgEl) return;
+
+      msgEl.textContent = message;
+      dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+        type === 'success' ? 'bg-emerald-500' :
+        type === 'error' ? 'bg-red-500' :
+        type === 'warn' ? 'bg-amber-500' : 'bg-[#007AFF]'
+      );
+
+      banner.classList.remove('opacity-0', 'translate-y-3');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', 'translate-y-3');
+      }, 3200);
+    }
+
+    /* =========================================================================
+       STATE & PERSISTENCE
+    ========================================================================= */
+    const STORAGE_KEY = 'flyingegal_devicecheck_state';
+    const state = {
+      modules: {
+        keyboard: 'UNTESTED',
+        mouse: 'UNTESTED',
+        touch: 'UNTESTED',
+        display: 'UNTESTED',
+        av: 'UNTESTED',
+        ports: 'UNTESTED'
+      },
+      osAudit: null,
+      osChecks: {
+        battery: 'UNTESTED',
+        storage: 'UNTESTED',
+        mdm: 'UNTESTED',
+        security: 'UNTESTED'
+      },
+      displayHz: 60
+    };
+
+    function saveState() {
+      try {
+        const payload = {
+          modules: state.modules,
+          osAudit: state.osAudit,
+          certMeta: {
+            mode: document.getElementById('certModeSelect').value,
+            inspector: document.getElementById('certInspectorInput').value,
+            recipient: document.getElementById('certRecipientInput').value,
+            org: document.getElementById('certOrgInput').value,
+            serial: document.getElementById('certSerialInput').value
+          }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.modules) {
+          Object.keys(state.modules).forEach(k => {
+            if (parsed.modules[k]) setModuleStatus(k, parsed.modules[k], false);
+          });
+        }
+        if (parsed.certMeta) {
+          if (parsed.certMeta.mode) document.getElementById('certModeSelect').value = parsed.certMeta.mode;
+          if (parsed.certMeta.inspector) document.getElementById('certInspectorInput').value = parsed.certMeta.inspector;
+          if (parsed.certMeta.recipient) document.getElementById('certRecipientInput').value = parsed.certMeta.recipient;
+          if (parsed.certMeta.org) document.getElementById('certOrgInput').value = parsed.certMeta.org;
+          if (parsed.certMeta.serial) document.getElementById('certSerialInput').value = parsed.certMeta.serial;
+        }
+        if (parsed.osAudit) {
+          renderOsAuditData(parsed.osAudit, false);
+        }
+      } catch (e) {}
+    }
+
+    function resetAllAudits() {
+      localStorage.removeItem(STORAGE_KEY);
+      Object.keys(state.modules).forEach(k => setModuleStatus(k, 'UNTESTED', false));
+      state.osAudit = null;
+      state.osChecks = { battery: 'UNTESTED', storage: 'UNTESTED', mdm: 'UNTESTED', security: 'UNTESTED' };
+      document.getElementById('osTelemetryGrid').classList.add('hidden');
+      document.getElementById('osAlertContainer').classList.add('hidden');
+      document.getElementById('osAlertContainer').innerHTML = '';
+      ['certInspectorInput', 'certRecipientInput', 'certOrgInput', 'certSerialInput'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      resetKeyboard();
+      resetMousePad();
+      resetTouchCanvas();
+      updateReadinessScore();
+      updateCertificate();
+      showToast('All audit results have been reset.', 'info');
+    }
+
+    /* =========================================================================
+       THEME & TABS
+    ========================================================================= */
+    function setTheme(mode) {
+      const html = document.documentElement;
+      const btnL = document.getElementById('btnThemeLight');
+      const btnD = document.getElementById('btnThemeDark');
+      if (mode === 'dark') {
+        html.classList.add('dark');
+        btnD.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition bg-[#2C2C35] text-white shadow-sm';
+        btnL.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition text-neutral-400';
+      } else {
+        html.classList.remove('dark');
+        btnL.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition bg-white text-black shadow-sm';
+        btnD.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition text-neutral-500';
+      }
+      localStorage.setItem('flyingegal_theme', mode);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.classList.add('text-neutral-600', 'dark:text-neutral-300');
+      });
+      const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('active');
+        activeBtn.classList.remove('text-neutral-600', 'dark:text-neutral-300');
+      }
+      if (tabId === 'certificate') updateCertificate();
+      if (tabId === 'hardware') resizeTouchCanvas();
+    }
+
+    /* =========================================================================
+       MODULE STATUS & READINESS RING
+    ========================================================================= */
+    function applyPillStyle(el, status) {
+      if (!el) return;
+      el.className = 'status-pill ' + (
+        status === 'PASS' ? 'pill-pass' :
+        status === 'WARN' ? 'pill-warn' :
+        status === 'FAIL' ? 'pill-fail' :
+        status === 'NA' ? 'pill-na' : 'pill-untested'
+      );
+      el.textContent = status === 'NA' ? 'N/A' : status;
+    }
+
+    function setModuleStatus(mod, status, shouldSave = true) {
+      state.modules[mod] = status;
+      applyPillStyle(document.getElementById('status-' + mod), status);
+      updateReadinessScore();
+      updateCertificate();
+      if (shouldSave) saveState();
+    }
+
+    function updateReadinessScore() {
+      const hwKeys = Object.keys(state.modules);
+      const applicableHw = hwKeys.filter(k => state.modules[k] !== 'NA');
+      const passedHw = applicableHw.filter(k => state.modules[k] === 'PASS').length;
+      const failedHw = applicableHw.filter(k => state.modules[k] === 'FAIL').length;
+
+      document.getElementById('navBadgeHardware').textContent = `${passedHw}/${applicableHw.length}`;
+      document.getElementById('summaryHwCount').textContent = `${passedHw}/${applicableHw.length}`;
+
+      let totalPoints = applicableHw.length;
+      let earnedPoints = passedHw;
+      let hasFail = failedHw > 0;
+      let hasWarn = false;
+
+      if (state.osAudit) {
+        const osVals = Object.values(state.osChecks);
+        totalPoints += osVals.length;
+        osVals.forEach(v => {
+          if (v === 'PASS') earnedPoints += 1;
+          else if (v === 'WARN') { earnedPoints += 0.5; hasWarn = true; }
+          else if (v === 'FAIL') hasFail = true;
+        });
+        document.getElementById('summaryOsStatus').textContent = hasFail ? 'Issues Flagged' : hasWarn ? 'Warnings Found' : 'Verified Clean';
+        document.getElementById('navBadgeOs').textContent = hasFail ? 'FAIL' : hasWarn ? 'WARN' : 'OK';
+      } else {
+        document.getElementById('summaryOsStatus').textContent = 'Not Imported';
+        document.getElementById('navBadgeOs').textContent = 'JSON';
+      }
+
+      const pct = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
+      const ring = document.getElementById('readinessRing');
+      const circumference = 232.48;
+      ring.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+      ring.style.stroke = hasFail ? '#FF3B30' : hasWarn ? '#FF9F0A' : '#34C759';
+      document.getElementById('readinessPercent').textContent = `${pct}%`;
+
+      const pill = document.getElementById('overallStatusPill');
+      if (hasFail) {
+        pill.className = 'status-pill pill-fail';
+        pill.textContent = 'Action Required';
+      } else if (pct === 100) {
+        pill.className = 'status-pill pill-pass';
+        pill.textContent = '100% Certified Ready';
+      } else if (hasWarn) {
+        pill.className = 'status-pill pill-warn';
+        pill.textContent = 'Review Warnings';
+      } else {
+        pill.className = 'status-pill pill-untested';
+        pill.textContent = 'In Progress';
+      }
+    }
+
+    /* =========================================================================
+       1. KEYBOARD MATRIX TESTER (With Modifier Stuck-Key Fix)
+    ========================================================================= */
+    const KB_ROWS = [
+      [['Escape','Esc'],['F1','F1'],['F2','F2'],['F3','F3'],['F4','F4'],['F5','F5'],['F6','F6'],['F7','F7'],['F8','F8'],['F9','F9'],['F10','F10'],['F11','F11'],['F12','F12']],
+      [['Backquote','`'],['Digit1','1'],['Digit2','2'],['Digit3','3'],['Digit4','4'],['Digit5','5'],['Digit6','6'],['Digit7','7'],['Digit8','8'],['Digit9','9'],['Digit0','0'],['Minus','-'],['Equal','='],['Backspace','Bksp',2]],
+      [['Tab','Tab',1.5],['KeyQ','Q'],['KeyW','W'],['KeyE','E'],['KeyR','R'],['KeyT','T'],['KeyY','Y'],['KeyU','U'],['KeyI','I'],['KeyO','O'],['KeyP','P'],['BracketLeft','['],['BracketRight',']'],['Backslash','\\',1.5]],
+      [['CapsLock','Caps',1.8],['KeyA','A'],['KeyS','S'],['KeyD','D'],['KeyF','F'],['KeyG','G'],['KeyH','H'],['KeyJ','J'],['KeyK','K'],['KeyL','L'],['Semicolon',';'],['Quote',"'"],['Enter','Enter',2.2]],
+      [['ShiftLeft','Shift',2.2],['KeyZ','Z'],['KeyX','X'],['KeyC','C'],['KeyV','V'],['KeyB','B'],['KeyN','N'],['KeyM','M'],['Comma',','],['Period','.'],['Slash','/'],['ShiftRight','Shift',2.2]],
+      [['ControlLeft','Ctrl',1.4],['MetaLeft','Win/Cmd',1.4],['AltLeft','Alt',1.4],['Space','Space',5],['AltRight','Alt',1.4],['ControlRight','Ctrl',1.4],['ArrowLeft','←'],['ArrowUp','↑'],['ArrowDown','↓'],['ArrowRight','→']]
+    ];
+    const MODIFIER_CODES = new Set(['ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight']);
+    const testedKeys = new Set();
+    const heldTimers = new Map();
+    const stuckKeys = new Set();
+    let lastKeyTime = 0;
+
+    function buildKeyboard() {
+      const container = document.getElementById('keyboardMatrix');
+      container.innerHTML = '';
+      KB_ROWS.forEach(row => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'flex gap-1 min-w-[640px]';
+        row.forEach(([code, label, span]) => {
+          const cap = document.createElement('div');
+          cap.className = 'key-cap';
+          cap.dataset.code = code;
+          cap.style.flex = span || 1;
+          cap.textContent = label;
+          rowDiv.appendChild(cap);
+        });
+        container.appendChild(rowDiv);
+      });
+    }
+
+    function resetKeyboard() {
+      testedKeys.clear();
+      stuckKeys.clear();
+      heldTimers.forEach(t => clearTimeout(t));
+      heldTimers.clear();
+      document.querySelectorAll('.key-cap').forEach(el => el.classList.remove('active', 'tested', 'stuck'));
+      document.getElementById('kbTestedCount').textContent = '0';
+      document.getElementById('kbLastKey').textContent = '—';
+      document.getElementById('kbLastCode').textContent = '—';
+      document.getElementById('kbLatency').textContent = '—';
+      document.getElementById('stuckKeyAlert').classList.add('hidden');
+    }
+
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('deadPixelOverlay') && !document.getElementById('deadPixelOverlay').classList.contains('hidden')) {
+        if (e.key === 'Escape') exitDeadPixelTest();
+        return;
+      }
+      if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+      if (document.getElementById('tab-hardware').classList.contains('hidden')) return;
+
+      const now = performance.now();
+      const latency = lastKeyTime ? `${Math.round(now - lastKeyTime)} ms` : '0 ms';
+      lastKeyTime = now;
+
+      document.getElementById('kbLastKey').textContent = e.key === ' ' ? 'Space' : e.key;
+      document.getElementById('kbLastCode').textContent = e.code;
+      document.getElementById('kbLatency').textContent = latency;
+
+      const cap = document.querySelector(`.key-cap[data-code="${e.code}"]`);
+      if (cap) {
+        cap.classList.add('active', 'tested');
+        testedKeys.add(e.code);
+        document.getElementById('kbTestedCount').textContent = testedKeys.size;
+        if (testedKeys.size >= 10 && state.modules.keyboard === 'UNTESTED') {
+          setModuleStatus('keyboard', 'PASS');
+        }
+      }
+
+      if (!MODIFIER_CODES.has(e.code) && !heldTimers.has(e.code)) {
+        const timer = setTimeout(() => {
+          stuckKeys.add(e.code);
+          if (cap) cap.classList.add('stuck');
+          document.getElementById('stuckKeyAlert').classList.remove('hidden');
+        }, 2000);
+        heldTimers.set(e.code, timer);
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      const cap = document.querySelector(`.key-cap[data-code="${e.code}"]`);
+      if (cap) cap.classList.remove('active', 'stuck');
+      if (heldTimers.has(e.code)) {
+        clearTimeout(heldTimers.get(e.code));
+        heldTimers.delete(e.code);
+      }
+      stuckKeys.delete(e.code);
+      if (stuckKeys.size === 0) {
+        document.getElementById('stuckKeyAlert').classList.add('hidden');
+      }
+    });
+
+    /* =========================================================================
+       2. TRACKPAD & MOUSE PRECISION TESTER
+    ========================================================================= */
+    let mouseState = { left: 0, right: 0, middle: 0, lastClickTs: 0 };
+    const mousePad = document.getElementById('mousePad');
+
+    mousePad.addEventListener('mousemove', e => {
+      const rect = mousePad.getBoundingClientRect();
+      const x = Math.round(e.clientX - rect.left);
+      const y = Math.round(e.clientY - rect.top);
+      document.getElementById('mouseCoords').textContent = `X: ${x} | Y: ${y}`;
+      const ch = document.getElementById('mouseCrosshair');
+      ch.classList.remove('hidden');
+      ch.style.left = `${x}px`;
+      ch.style.top = `${y}px`;
+    });
+
+    mousePad.addEventListener('mousedown', e => {
+      if (e.button === 0) {
+        mouseState.left++;
+        document.getElementById('mouseLeft').textContent = mouseState.left;
+        const now = performance.now();
+        if (mouseState.lastClickTs && (now - mouseState.lastClickTs) < 600) {
+          document.getElementById('mouseDblSpeed').textContent = `${Math.round(now - mouseState.lastClickTs)} ms`;
+        }
+        mouseState.lastClickTs = now;
+      } else if (e.button === 1) {
+        mouseState.middle++;
+        document.getElementById('mouseScroll').textContent = `${mouseState.middle} / Mid`;
+      } else if (e.button === 2) {
+        mouseState.right++;
+        document.getElementById('mouseRight').textContent = mouseState.right;
+      }
+      if (mouseState.left > 0 && mouseState.right > 0 && state.modules.mouse === 'UNTESTED') {
+        setModuleStatus('mouse', 'PASS');
+      }
+    });
+
+    mousePad.addEventListener('wheel', e => {
+      e.preventDefault();
+      const dir = e.deltaY > 0 ? 'Down' : 'Up';
+      document.getElementById('mouseScroll').textContent = `${mouseState.middle} / ${dir}`;
+    }, { passive: false });
+
+    function resetMousePad() {
+      mouseState = { left: 0, right: 0, middle: 0, lastClickTs: 0 };
+      document.getElementById('mouseLeft').textContent = '0';
+      document.getElementById('mouseRight').textContent = '0';
+      document.getElementById('mouseScroll').textContent = '0 / —';
+      document.getElementById('mouseDblSpeed').textContent = '—';
+      document.getElementById('mouseCoords').textContent = 'X: 0 | Y: 0';
+      document.getElementById('mouseCrosshair').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       3. MULTI-TOUCH & 9-ZONE DIGITIZER CANVAS
+    ========================================================================= */
+    const touchCanvas = document.getElementById('touchCanvas');
+    const touchCtx = touchCanvas.getContext('2d');
+    const hitZones = new Set();
+    let maxTouchPoints = 0;
+    let isDrawingPointer = false;
+
+    function resizeTouchCanvas() {
+      const rect = touchCanvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      touchCanvas.width = rect.width;
+      touchCanvas.height = rect.height;
+    }
+
+    function markTouchZone(x, y) {
+      const col = Math.min(2, Math.max(0, Math.floor((x / touchCanvas.width) * 3)));
+      const row = Math.min(2, Math.max(0, Math.floor((y / touchCanvas.height) * 3)));
+      const idx = row * 3 + col;
+      if (!hitZones.has(idx)) {
+        hitZones.add(idx);
+        const cell = document.querySelector(`#touchZones [data-zone="${idx}"]`);
+        if (cell) {
+          cell.classList.add('bg-emerald-500/20', 'text-emerald-600', 'dark:text-emerald-400');
+        }
+        document.getElementById('touchZonesHit').textContent = `${hitZones.size}/9`;
+        if (hitZones.size === 9 && state.modules.touch === 'UNTESTED') {
+          setModuleStatus('touch', 'PASS');
+        }
+      }
+    }
+
+    function drawDot(x, y) {
+      touchCtx.fillStyle = '#007AFF';
+      touchCtx.beginPath();
+      touchCtx.arc(x, y, 4, 0, Math.PI * 2);
+      touchCtx.fill();
+      markTouchZone(x, y);
+    }
+
+    touchCanvas.addEventListener('pointerdown', e => {
+      isDrawingPointer = true;
+      const rect = touchCanvas.getBoundingClientRect();
+      drawDot(e.clientX - rect.left, e.clientY - rect.top);
+    });
+    touchCanvas.addEventListener('pointermove', e => {
+      if (!isDrawingPointer) return;
+      const rect = touchCanvas.getBoundingClientRect();
+      drawDot(e.clientX - rect.left, e.clientY - rect.top);
+    });
+    window.addEventListener('pointerup', () => { isDrawingPointer = false; });
+
+    touchCanvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const count = e.touches.length;
+      if (count > maxTouchPoints) maxTouchPoints = count;
+      document.getElementById('touchActivePoints').textContent = count;
+      document.getElementById('touchMaxPoints').textContent = maxTouchPoints;
+      const rect = touchCanvas.getBoundingClientRect();
+      for (const t of e.touches) drawDot(t.clientX - rect.left, t.clientY - rect.top);
+    }, { passive: false });
+    touchCanvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const rect = touchCanvas.getBoundingClientRect();
+      for (const t of e.touches) drawDot(t.clientX - rect.left, t.clientY - rect.top);
+    }, { passive: false });
+    touchCanvas.addEventListener('touchend', e => {
+      document.getElementById('touchActivePoints').textContent = e.touches.length;
+    });
+
+    function resetTouchCanvas() {
+      touchCtx.clearRect(0, 0, touchCanvas.width, touchCanvas.height);
+      hitZones.clear();
+      maxTouchPoints = 0;
+      document.getElementById('touchZonesHit').textContent = '0/9';
+      document.getElementById('touchActivePoints').textContent = '0';
+      document.getElementById('touchMaxPoints').textContent = '0';
+      document.querySelectorAll('#touchZones [data-zone]').forEach(c => {
+        c.classList.remove('bg-emerald-500/20', 'text-emerald-600', 'dark:text-emerald-400');
+      });
+    }
+
+    /* =========================================================================
+       4. DISPLAY & DEAD-PIXEL INSPECTOR + HZ COUNTER
+    ========================================================================= */
+    const PIXEL_SLIDES = [
+      { name: 'Pure Red', bg: '#FF0000' },
+      { name: 'Pure Green', bg: '#00FF00' },
+      { name: 'Pure Blue', bg: '#0000FF' },
+      { name: 'Pure White', bg: '#FFFFFF' },
+      { name: 'Pure Black', bg: '#000000' },
+      { name: 'Gradient Banding', bg: 'linear-gradient(90deg, #000000 0%, #FFFFFF 100%)' }
+    ];
+    let pixelIdx = 0;
+
+    function initDisplayMetrics() {
+      document.getElementById('dispRes').textContent = `${window.screen.width}×${window.screen.height}`;
+      document.getElementById('dispDpr').textContent = `${window.devicePixelRatio || 1}x`;
+      document.getElementById('dispHz').textContent = 'Measuring...';
+      let frames = 0;
+      let start = performance.now();
+      function measure(now) {
+        frames++;
+        if (now - start >= 1000) {
+          state.displayHz = Math.round((frames * 1000) / (now - start));
+          document.getElementById('dispHz').textContent = `${state.displayHz} Hz`;
+          return;
+        }
+        requestAnimationFrame(measure);
+      }
+      requestAnimationFrame(measure);
+    }
+
+    function startDeadPixelTest() {
+      pixelIdx = 0;
+      const overlay = document.getElementById('deadPixelOverlay');
+      overlay.classList.remove('hidden');
+      renderPixelSlide();
+      if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
+    }
+
+    function renderPixelSlide() {
+      const slide = PIXEL_SLIDES[pixelIdx];
+      const overlay = document.getElementById('deadPixelOverlay');
+      overlay.style.background = slide.bg;
+      document.getElementById('deadPixelHud').textContent = `${slide.name} (${pixelIdx + 1}/${PIXEL_SLIDES.length}) • Click to cycle • ESC to exit`;
+    }
+
+    function cycleDeadPixelColor() {
+      pixelIdx++;
+      if (pixelIdx >= PIXEL_SLIDES.length) {
+        exitDeadPixelTest();
+      } else {
+        renderPixelSlide();
+      }
+    }
+
+    function exitDeadPixelTest() {
+      document.getElementById('deadPixelOverlay').classList.add('hidden');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
+
+    /* =========================================================================
+       5. WEBCAM, MIC (with AudioContext cleanup) & STEREO SPEAKERS
+    ========================================================================= */
+    let avStream = null;
+    let micAudioCtx = null;
+    let micAnimId = null;
+
+    async function toggleAvStream() {
+      const btn = document.getElementById('btnToggleAv');
+      const video = document.getElementById('webcamVideo');
+      const placeholder = document.getElementById('webcamPlaceholder');
+      const info = document.getElementById('webcamInfo');
+
+      if (avStream) {
+        avStream.getTracks().forEach(t => t.stop());
+        avStream = null;
+        if (micAnimId) cancelAnimationFrame(micAnimId);
+        if (micAudioCtx) {
+          micAudioCtx.close().catch(() => {});
+          micAudioCtx = null;
+        }
+        video.srcObject = null;
+        video.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        info.classList.add('hidden');
+        btn.textContent = 'Start Cam & Mic';
+        document.getElementById('micDbReadout').textContent = '— dB';
+        return;
+      }
+
+      try {
+        avStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        video.srcObject = avStream;
+        video.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        btn.textContent = 'Stop Cam & Mic';
+
+        const vTrack = avStream.getVideoTracks()[0];
+        if (vTrack) {
+          const s = vTrack.getSettings();
+          info.textContent = `${s.width || '?'}×${s.height || '?'} @ ${Math.round(s.frameRate || 30)}fps`;
+          info.classList.remove('hidden');
+        }
+
+        // Web Audio API Mic Analyzer
+        micAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = micAudioCtx.createMediaStreamSource(avStream);
+        const analyser = micAudioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const canvas = document.getElementById('micWaveCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function drawMic() {
+          if (!avStream) return;
+          micAnimId = requestAnimationFrame(drawMic);
+          analyser.getByteTimeDomainData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) {
+            const v = (dataArray[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / dataArray.length);
+          const db = Math.max(-60, Math.round(20 * Math.log10(rms || 0.0001)));
+          document.getElementById('micDbReadout').textContent = `${db} dB`;
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.strokeStyle = '#34C759';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const slice = canvas.width / dataArray.length;
+          for (let i = 0; i < dataArray.length; i++) {
+            const y = (dataArray[i] / 128.0) * (canvas.height / 2);
+            if (i === 0) ctx.moveTo(0, y);
+            else ctx.lineTo(i * slice, y);
+          }
+          ctx.stroke();
+        }
+        drawMic();
+      } catch (err) {
+        showToast('Camera/Microphone access denied or unavailable: ' + err.message, 'error');
+      }
+    }
+
+    function toggleWebcamMirror() {
+      document.getElementById('webcamVideo').classList.toggle('-scale-x-100');
+    }
+
+    function takeWebcamSnapshot() {
+      const video = document.getElementById('webcamVideo');
+      if (!avStream || video.readyState < 2) {
+        showToast('Start the camera first before taking a snapshot.', 'warn');
+        return;
+      }
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth;
+      c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      const img = document.getElementById('snapshotPreview');
+      img.src = c.toDataURL('image/png');
+      img.classList.remove('hidden');
+      showToast('Webcam snapshot captured.', 'success');
+    }
+
+    function playStereoTone(panVal, freq) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const panner = ctx.createStereoPanner();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      panner.pan.value = panVal;
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+      osc.connect(panner).connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.75);
+      setTimeout(() => ctx.close(), 850);
+    }
+
+    function playStereoSweep() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const panner = ctx.createStereoPanner();
+      osc.frequency.setValueAtTime(300, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(900, ctx.currentTime + 1.2);
+      panner.pan.setValueAtTime(-1, ctx.currentTime);
+      panner.pan.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.25);
+      osc.connect(panner).connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.3);
+      setTimeout(() => ctx.close(), 1400);
+    }
+
+    /* =========================================================================
+       6. PORTS, WEBUSB, WEB BLUETOOTH, BATTERY & NETWORK
+    ========================================================================= */
+    async function probeUsbDevice() {
+      const out = document.getElementById('usbResult');
+      try {
+        if (navigator.usb) {
+          const dev = await navigator.usb.requestDevice({ filters: [] });
+          out.textContent = `Detected USB: ${dev.manufacturerName || ''} ${dev.productName || 'Device'} (VID:${dev.vendorId})`;
+        } else if (navigator.hid) {
+          const devs = await navigator.hid.requestDevice({ filters: [] });
+          out.textContent = devs.length ? `Detected HID: ${devs[0].productName}` : 'No HID selected.';
+        } else {
+          out.textContent = 'WebUSB/WebHID requires Chromium (Chrome/Edge) over HTTPS.';
+        }
+      } catch (e) {
+        out.textContent = 'Probe cancelled or unavailable: ' + e.message;
+      }
+    }
+
+    async function probeBluetooth() {
+      const out = document.getElementById('btResult');
+      if (!navigator.bluetooth) {
+        out.textContent = 'Web Bluetooth requires Chrome/Edge over HTTPS.';
+        return;
+      }
+      try {
+        const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+        out.textContent = `BT Radio Active! Selected: ${dev.name || dev.id}`;
+      } catch (e) {
+        out.textContent = 'Scan cancelled or BT off: ' + e.message;
+      }
+    }
+
+    function initBatteryAndNetwork() {
+      if (navigator.getBattery) {
+        navigator.getBattery().then(b => {
+          const updateB = () => {
+            document.getElementById('batteryApiStatus').textContent = `${Math.round(b.level * 100)}% ${b.charging ? '⚡ Charging' : 'On Battery'}`;
+            document.getElementById('batteryApiDetail').textContent = b.charging ? 'AC Adapter Connected' : 'Discharging';
+          };
+          updateB();
+          b.addEventListener('levelchange', updateB);
+          b.addEventListener('chargingchange', updateB);
+        });
+      } else {
+        document.getElementById('batteryApiStatus').textContent = 'Unsupported';
+        document.getElementById('batteryApiDetail').textContent = 'Use Tab 2 PS1 for mWh health.';
+      }
+      pingNetwork();
+    }
+
+    async function pingNetwork() {
+      const st = document.getElementById('netStatus');
+      const lat = document.getElementById('netLatency');
+      st.textContent = navigator.onLine ? 'Online' : 'Offline';
+      if (!navigator.onLine) { lat.textContent = 'No internet connection'; return; }
+      const t0 = performance.now();
+      try {
+        await fetch('https://www.gstatic.com/generate_204', { mode: 'no-cors', cache: 'no-store' });
+        lat.textContent = `Latency: ~${Math.round(performance.now() - t0)} ms`;
+      } catch {
+        lat.textContent = 'Online (Ping blocked by local firewall)';
+      }
+    }
+
+    /* =========================================================================
+       TAB 2: POWERSHELL COLLECTOR SCRIPT & JSON IMPORTER
+    ========================================================================= */
+    const PS_COLLECTOR_SCRIPT = `<#
+  FLYINGEGAL DeviceCheck — Read-Only Hardware, Refurb & Security Collector
+  100% Local • Zero Telemetry • Standard Microsoft CIM/WMI Cmdlets Only
+#>
+$ErrorActionPreference = 'SilentlyContinue'
+
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if ($isAdmin) {
+  Write-Host "[OK] Running with Administrator privileges — full SMART SSD wear counters enabled." -ForegroundColor Green
+} else {
+  Write-Host "[WARN] Running without Administrator privileges — SMART SSD wear counters may be unavailable. Right-click Start-FLYINGEGAL.bat -> Run as Administrator for full telemetry." -ForegroundColor Yellow
+}
+
+$cs   = Get-CimInstance Win32_ComputerSystem
+$bios = Get-CimInstance Win32_BIOS
+$cpu  = Get-CimInstance Win32_Processor | Select-Object -First 1
+$dimms = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object {
+  [PSCustomObject]@{ CapacityGB = [math]::Round($_.Capacity / 1GB, 1); SpeedMHz = $_.Speed; Manufacturer = $_.Manufacturer }
+})
+
+# Storage with BusType (NVMe vs SATA) & SMART Health
+$disks = @(Get-PhysicalDisk | ForEach-Object {
+  $rel = $_ | Get-StorageReliabilityCounter
+  [PSCustomObject]@{
+    Model        = $_.FriendlyName
+    MediaType    = $_.MediaType
+    BusType      = [string]$_.BusType
+    SizeGB       = [math]::Round($_.Size / 1GB, 0)
+    HealthStatus = $_.HealthStatus
+    WearPercent  = if ($null -ne $rel.Wear) { $rel.Wear } else { 0 }
+    TempC        = $rel.Temperature
+    ReadErrors   = $rel.ReadErrorsTotal
+    WriteErrors  = $rel.WriteErrorsTotal
+  }
+})
+
+# Battery Health (Design vs Full Charge mWh)
+$batStatic = Get-CimInstance -Namespace root\\wmi -ClassName BatteryStaticData | Select-Object -First 1
+$batFull   = Get-CimInstance -Namespace root\\wmi -ClassName BatteryFullChargedCapacity | Select-Object -First 1
+$batCycle  = Get-CimInstance -Namespace root\\wmi -ClassName BatteryCycleCount | Select-Object -First 1
+$designCap = if ($batStatic) { $batStatic.DesignedCapacity } else { 0 }
+$fullCap   = if ($batFull)   { $batFull.FullChargedCapacity } else { 0 }
+$batPct    = if ($designCap -gt 0) { [math]::Round(($fullCap / $designCap) * 100, 1) } else { $null }
+
+# Graphics & Safer PnP Problem Device Query
+$gpu = Get-CimInstance Win32_VideoController | Select-Object -First 1
+$pnpProblems = @(Get-PnpDevice | Where-Object { $_.Status -ne 'OK' -and $_.Status -ne 'Unknown' } | Select-Object FriendlyName, Status, InstanceId)
+
+# Corporate MDM / Entra ID Join Check
+$dsreg = dsregcmd /status | Out-String
+$azureJoined = ($dsreg -match "AzureAdJoined\\s*:\\s*YES")
+$domainJoined = ($dsreg -match "DomainJoined\\s*:\\s*YES")
+$workplaceJoined = ($dsreg -match "WorkplaceJoined\\s*:\\s*YES")
+$tenantName = if ($dsreg -match "WorkplaceTenantName\\s*:\\s*(.+)") { $matches[1].Trim() } else { $null }
+$mdmUrl = if ($dsreg -match "WorkplaceMdmUrl\\s*:\\s*(.+)") { $matches[1].Trim() } else { $null }
+
+# Anti-Theft / Remote Management Agents
+$agentNames = @("rpcnet","rpcnetp","Absolute","IntuneManagementExtension","CSFalconService","Prey","TeamViewer")
+$foundAgents = @(Get-Service | Where-Object { $agentNames -contains $_.Name -or $_.DisplayName -match "Absolute|Computrace|CrowdStrike|Intune|Prey|TeamViewer" } | Select-Object -ExpandProperty DisplayName)
+
+# Windows Defender & Genuine OEM/Retail vs KMS Volume Check
+$mp = Get-MpComputerStatus
+$mpPref = Get-MpPreference
+$lic = Get-CimInstance SoftwareLicensingProduct | Where-Object { $_.PartialProductKey -and $_.Name -like "*Windows*" } | Select-Object -First 1
+$licChannel = if ($lic) { $lic.Description } else { "Unknown" }
+$isKmsVolume = ($licChannel -match "KMS|VOLUME")
+
+# Local Users & Administrators
+$enabledUsers = @(Get-LocalUser | Where-Object { $_.Enabled } | Select-Object -ExpandProperty Name)
+$adminMembers = @(Get-LocalGroupMember -Group "Administrators" | Select-Object -ExpandProperty Name)
+
+$report = [PSCustomObject]@{
+  schemaVersion = "1.1"
+  collectedAt   = (Get-Date).ToString("o")
+  ranAsAdmin    = $isAdmin
+  system        = @{ manufacturer = $cs.Manufacturer; model = $cs.Model; serialNumber = $bios.SerialNumber; biosVersion = $bios.SMBIOSBIOSVersion; biosDate = if ($bios.ReleaseDate) { $bios.ReleaseDate.ToString("yyyy-MM-dd") } else { "Unknown" } }
+  compute       = @{ cpu = $cpu.Name; cores = $cpu.NumberOfCores; threads = $cpu.NumberOfLogicalProcessors; ramTotalGB = [math]::Round($cs.TotalPhysicalMemory / 1GB, 1); dimms = $dimms; gpu = $gpu.Name; gpuDriver = $gpu.DriverVersion }
+  storage       = $disks
+  battery       = @{ designCapacityMWh = $designCap; fullChargeCapacityMWh = $fullCap; healthPercent = $batPct; cycleCount = if ($batCycle) { $batCycle.CycleCount } else { 0 } }
+  mdm           = @{ azureAdJoined = $azureJoined; domainJoined = $domainJoined; workplaceJoined = $workplaceJoined; workplaceTenantName = $tenantName; workplaceMdmUrl = $mdmUrl; detectedAgents = $foundAgents }
+  security      = @{ realTimeProtection = [bool]$mp.RealTimeProtectionEnabled; tamperProtection = [bool]$mp.IsTamperProtected; exclusions = @($mpPref.ExclusionPath); licenseStatus = if ($lic.LicenseStatus -eq 1) { "Licensed" } else { "Unlicensed" }; licenseChannel = $licChannel; isKmsVolume = [bool]$isKmsVolume; pnpProblemCount = $pnpProblems.Count; enabledUsers = $enabledUsers; adminMembers = $adminMembers }
+}
+
+$outPath = Join-Path $PSScriptRoot "flyingegal-audit.json"
+$report | ConvertTo-Json -Depth 5 | Out-File -FilePath $outPath -Encoding UTF8
+Write-Host "Audit exported to: $outPath (Admin SMART mode: $isAdmin)" -ForegroundColor Green`;
+
+    const BAT_LAUNCHER_SCRIPT = `@echo off
+echo Launching FLYINGEGAL Read-Only Audit Collector...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0FLYINGEGAL-Audit.ps1"
+pause`;
+
+    const DEMO_PAYLOADS = {
+      refurb: {
+        schemaVersion: "1.1",
+        collectedAt: new Date().toISOString(),
+        ranAsAdmin: true,
+        system: { manufacturer: "HP", model: "EliteBook x360 1040 G7", serialNumber: "5CG0428KLM", biosVersion: "S93 Ver. 01.14.00", biosDate: "2024-05-12" },
+        compute: { cpu: "Intel Core i7-10810U @ 1.10GHz", cores: 6, threads: 12, ramTotalGB: 16, dimms: [{ CapacityGB: 16, SpeedMHz: 2933, Manufacturer: "SK Hynix" }], gpu: "Intel UHD Graphics", gpuDriver: "31.0.101.2127" },
+        storage: [{ Model: "SK hynix BC511 NVMe 512GB", MediaType: "SSD", BusType: "SATA", SizeGB: 477, HealthStatus: "Healthy", WearPercent: 36, TempC: 44, ReadErrors: 0, WriteErrors: 0 }],
+        battery: { designCapacityMWh: 54000, fullChargeCapacityMWh: 37260, healthPercent: 69.0, cycleCount: 412 },
+        mdm: { azureAdJoined: false, domainJoined: false, workplaceJoined: true, workplaceTenantName: "LegacyCorp-OldTenant", workplaceMdmUrl: "https://enrollment.manage.microsoft.com", detectedAgents: ["Absolute Persistence (rpcnet)"] },
+        security: { realTimeProtection: true, tamperProtection: false, exclusions: ["C:\\Users\\Public\\Activator"], licenseStatus: "Licensed", licenseChannel: "Windows(R) Operating System, VOLUME_KMSCLIENT channel", isKmsVolume: true, pnpProblemCount: 1, enabledUsers: ["Admin", "RefurbUser"], adminMembers: ["DESKTOP\\Admin", "DESKTOP\\RefurbUser"] }
+      },
+      clean: {
+        schemaVersion: "1.1",
+        collectedAt: new Date().toISOString(),
+        ranAsAdmin: true,
+        system: { manufacturer: "Lenovo", model: "ThinkPad X1 Carbon Gen 11", serialNumber: "PF49X821", biosVersion: "N3XET52W (1.27)", biosDate: "2025-11-04" },
+        compute: { cpu: "Intel Core i7-1365U vPro", cores: 10, threads: 12, ramTotalGB: 32, dimms: [{ CapacityGB: 32, SpeedMHz: 6400, Manufacturer: "Micron" }], gpu: "Intel Iris Xe Graphics", gpuDriver: "32.0.101.5768" },
+        storage: [{ Model: "Samsung PM9A1 NVMe 1TB", MediaType: "SSD", BusType: "NVMe", SizeGB: 954, HealthStatus: "Healthy", WearPercent: 4, TempC: 36, ReadErrors: 0, WriteErrors: 0 }],
+        battery: { designCapacityMWh: 57000, fullChargeCapacityMWh: 54720, healthPercent: 96.0, cycleCount: 28 },
+        mdm: { azureAdJoined: false, domainJoined: false, workplaceJoined: false, workplaceTenantName: null, workplaceMdmUrl: null, detectedAgents: [] },
+        security: { realTimeProtection: true, tamperProtection: true, exclusions: [], licenseStatus: "Licensed", licenseChannel: "Windows(R) Operating System, OEM_DM channel", isKmsVolume: false, pnpProblemCount: 0, enabledUsers: ["ITAdmin", "StandardUser"], adminMembers: ["THINKPAD\\ITAdmin"] }
+      }
+    };
+
+    function copyCollectorScript() {
+      navigator.clipboard.writeText(PS_COLLECTOR_SCRIPT);
+      showToast('FLYINGEGAL-Audit.ps1 copied to clipboard.', 'success');
+    }
+
+    function downloadFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`Downloaded ${filename}`, 'success');
+    }
+
+    function parseAndImportJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          renderOsAuditData(data);
+          showToast(`Imported ${file.name} successfully.`, 'success');
+        } catch (err) {
+          showToast('Invalid JSON file: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function handleJsonFileUpload(e) {
+      parseAndImportJsonFile(e.target.files[0]);
+    }
+
+    function loadDemoJson(type) {
+      renderOsAuditData(DEMO_PAYLOADS[type]);
+      showToast(type === 'refurb' ? 'Loaded Refurbished Laptop Demo JSON.' : 'Loaded Clean Business Laptop Demo JSON.', 'info');
+    }
+
+    function renderOsAuditData(data, shouldSave = true) {
+      state.osAudit = data;
+      const alerts = [];
+
+      // System & BIOS
+      document.getElementById('osModel').textContent = `${data.system.manufacturer} ${data.system.model}`;
+      document.getElementById('osBiosDetail').innerHTML = `
+        <div>Serial: <strong class="font-mono">${data.system.serialNumber}</strong></div>
+        <div>BIOS: ${data.system.biosVersion} (${data.system.biosDate})</div>`;
+      if (!document.getElementById('certSerialInput').value) {
+        document.getElementById('certSerialInput').value = data.system.serialNumber;
+      }
+
+      // CPU & RAM
+      document.getElementById('osCpu').textContent = data.compute.cpu;
+      document.getElementById('osRamDetail').innerHTML = `
+        <div>${data.compute.cores}C / ${data.compute.threads}T &bull; <strong>${data.compute.ramTotalGB} GB RAM</strong></div>
+        <div>GPU: ${data.compute.gpu} (${data.compute.gpuDriver})</div>`;
+
+      // Battery
+      const bat = data.battery || {};
+      const batPct = bat.healthPercent ?? 0;
+      state.osChecks.battery = batPct < 75 ? 'FAIL' : batPct < 85 ? 'WARN' : 'PASS';
+      applyPillStyle(document.getElementById('osBadgeBattery'), state.osChecks.battery);
+      document.getElementById('osBatteryHealth').textContent = bat.healthPercent != null ? `${bat.healthPercent}%` : 'No Battery';
+      document.getElementById('osBatteryDetail').innerHTML = `
+        <div>Full: ${bat.fullChargeCapacityMWh} mWh / Design: ${bat.designCapacityMWh} mWh</div>
+        <div>Cycle Count: <strong>${bat.cycleCount}</strong></div>`;
+      if (batPct > 0 && batPct < 75) alerts.push({ level: 'fail', msg: `Degraded Battery (${batPct}%): Below 75% refurbished threshold.` });
+
+      // Storage with BusType (Normalized for PS 5.1 single-item object vs array)
+      const disk = Array.isArray(data.storage) ? (data.storage[0] || {}) : (data.storage || {});
+      const wear = disk.WearPercent ?? 0;
+      state.osChecks.storage = (disk.HealthStatus !== 'Healthy' || wear > 30) ? 'FAIL' : wear > 15 ? 'WARN' : 'PASS';
+      applyPillStyle(document.getElementById('osBadgeStorage'), state.osChecks.storage);
+      document.getElementById('osStorageModel').textContent = `${disk.Model || 'Unknown'} (${disk.BusType || 'Unknown'} Bus)`;
+      document.getElementById('osStorageSmart').innerHTML = `
+        <div>Health: <strong>${disk.HealthStatus}</strong> &bull; Bus: <strong>${disk.BusType || 'N/A'}</strong> &bull; ${disk.SizeGB} GB</div>
+        <div>Wear: <strong>${wear}%</strong> &bull; Temp: ${disk.TempC ?? '—'}&deg;C &bull; Errors: ${(disk.ReadErrors||0)+(disk.WriteErrors||0)}</div>`;
+      if (wear > 30) alerts.push({ level: 'fail', msg: `High SSD Wear (${wear}%): Drive exceeds 30% wear limit.` });
+      if (data.ranAsAdmin === false) alerts.push({ level: 'warn', msg: 'Collector ran without Administrator privileges — SMART SSD wear counters may read 0%.' });
+
+      // MDM & Anti-Theft
+      const mdm = data.mdm || {};
+      const hasMdmRisk = mdm.workplaceJoined || mdm.azureAdJoined || (mdm.detectedAgents && mdm.detectedAgents.length > 0);
+      state.osChecks.mdm = hasMdmRisk ? 'FAIL' : 'PASS';
+      applyPillStyle(document.getElementById('osBadgeMdm'), state.osChecks.mdm);
+      document.getElementById('osMdmSummary').textContent = hasMdmRisk ? 'Corporate / Agent Lock Detected' : 'Clean — No MDM or Anti-Theft';
+      document.getElementById('osMdmDetail').innerHTML = `
+        <div>WorkplaceJoined: <strong>${mdm.workplaceJoined ? 'YES (' + (mdm.workplaceTenantName || 'Tenant') + ')' : 'NO'}</strong></div>
+        <div>Agents: <strong>${(mdm.detectedAgents && mdm.detectedAgents.length) ? mdm.detectedAgents.join(', ') : 'None'}</strong></div>`;
+      if (mdm.workplaceJoined) alerts.push({ level: 'fail', msg: `Corporate MDM Lock: Device is still WorkplaceJoined to "${mdm.workplaceTenantName}".` });
+      if (mdm.detectedAgents && mdm.detectedAgents.length) alerts.push({ level: 'fail', msg: `Remote/Anti-Theft Agent Found: ${mdm.detectedAgents.join(', ')}.` });
+
+      // Security & KMS Volume Detection
+      const sec = data.security || {};
+      const hasExclusions = sec.exclusions && sec.exclusions.length > 0;
+      if (!sec.realTimeProtection || hasExclusions) {
+        state.osChecks.security = 'FAIL';
+      } else if (sec.isKmsVolume || sec.pnpProblemCount > 0 || !sec.tamperProtection) {
+        state.osChecks.security = 'WARN';
+      } else {
+        state.osChecks.security = 'PASS';
+      }
+      applyPillStyle(document.getElementById('osBadgeSecurity'), state.osChecks.security);
+      document.getElementById('osSecSummary').textContent = sec.isKmsVolume ? 'KMS / Volume (Verify)' : (sec.licenseStatus || 'Unknown');
+      document.getElementById('osSecDetail').innerHTML = `
+        <div>Defender RT: <strong>${sec.realTimeProtection ? 'ON' : 'OFF'}</strong> &bull; Exclusions: <strong>${hasExclusions ? sec.exclusions.length : 0}</strong></div>
+        <div>Activation: <strong>${sec.isKmsVolume ? 'KMS / Volume (Verify)' : 'OEM / Retail Genuine'}</strong> &bull; PnP Errors: ${sec.pnpProblemCount || 0}</div>`;
+
+      if (hasExclusions) alerts.push({ level: 'fail', msg: `Defender Folder Exclusion Found: ${sec.exclusions.join(', ')} (common malware/crack indicator).` });
+      if (sec.isKmsVolume) alerts.push({ level: 'warn', msg: `Volume/KMS Activation Detected (${sec.licenseChannel}): Common on pirated or gray-market refurbished Windows images.` });
+
+      // Render Alerts
+      const alertBox = document.getElementById('osAlertContainer');
+      if (alerts.length) {
+        alertBox.classList.remove('hidden');
+        alertBox.innerHTML = alerts.map(a => `
+          <div class="p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${a.level === 'fail' ? 'bg-red-500/15 text-red-700 dark:text-red-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'}">
+            <span>${a.level === 'fail' ? '⛔' : '⚠️'}</span><span>${a.msg}</span>
+          </div>`).join('');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      document.getElementById('osTelemetryGrid').classList.remove('hidden');
+      updateReadinessScore();
+      updateCertificate();
+      if (shouldSave) saveState();
+    }
+
+    /* =========================================================================
+       TAB 3: PLAYBOOK COMMAND GENERATOR
+    ========================================================================= */
+    function updatePlaybookCommands() {
+      const adm = document.getElementById('pbAdminUser').value.trim() || 'ITAdmin';
+      const pwd = document.getElementById('pbAdminPass').value.trim() || 'ChangeMe!2026';
+      const usr = document.getElementById('pbStdUser').value.trim() || 'EmployeeUser';
+      const rem = document.getElementById('pbRemoveUser').value.trim() || 'EmployeeUser';
+
+      document.getElementById('cmdHandoverGen').textContent = `# Run as Administrator
+$admPass = ConvertTo-SecureString "${pwd}" -AsPlainText -Force
+New-LocalUser -Name "${adm}" -Password $admPass -FullName "IT Administrator" -PasswordNeverExpires
+Add-LocalGroupMember -Group "Administrators" -Member "${adm}"
+
+# Create Standard Least-Privilege User
+New-LocalUser -Name "${usr}" -NoPassword -FullName "${usr}"
+Add-LocalGroupMember -Group "Users" -Member "${usr}"`;
+
+      document.getElementById('cmdOffboardGen').textContent = `# Run as Administrator
+Get-LocalUser | Select-Object Name, Enabled, LastLogon
+Remove-LocalUser -Name "${rem}"
+Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -like "*\\${rem}" -and -not $_.Special } | Remove-CimInstance
+
+# Trigger Full Malware Scan
+Update-MpSignature
+Start-MpScan -ScanType FullScan`;
+    }
+
+    function copyText(elId) {
+      navigator.clipboard.writeText(document.getElementById(elId).textContent);
+      showToast('Command copied to clipboard.', 'success');
+    }
+
+    /* =========================================================================
+       TAB 4: CERTIFICATE, SHA-256 (WITH OFFLINE FALLBACK) & DETERMINISTIC SEAL
+    ========================================================================= */
+    function fallbackDeterministicHex64(str) {
+      let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+      let h3 = 0x9e3779b9 ^ str.length, h4 = 0x85ebca6b ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+        h3 = Math.imul(h3 ^ ch, 2246822519);
+        h4 = Math.imul(h4 ^ ch, 3266489917);
+      }
+      const mix = h => {
+        h = Math.imul(h ^ (h >>> 16), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        return ((h ^ (h >>> 16)) >>> 0).toString(16).padStart(8, '0');
+      };
+      return (mix(h1) + mix(h2) + mix(h3) + mix(h4) + mix(h1 ^ h3) + mix(h2 ^ h4) + mix(h1 ^ h2) + mix(h3 ^ h4)).slice(0, 64);
+    }
+
+    async function updateCertificate() {
+      const mode = document.getElementById('certModeSelect').value;
+      const inspector = document.getElementById('certInspectorInput').value.trim() || 'Unspecified Inspector';
+      const recipient = document.getElementById('certRecipientInput').value.trim() || 'Unspecified Recipient';
+      const org = document.getElementById('certOrgInput').value.trim() || 'Independent Audit';
+      const serial = document.getElementById('certSerialInput').value.trim() || (state.osAudit?.system?.serialNumber || 'Not Recorded');
+
+      document.getElementById('certModeDisplay').textContent = mode;
+      document.getElementById('certTimestamp').textContent = new Date().toLocaleString();
+      document.getElementById('certScoreDisplay').textContent = document.getElementById('readinessPercent').textContent;
+      document.getElementById('certInspectorDisplay').textContent = inspector;
+      document.getElementById('certRecipientDisplay').textContent = recipient;
+      document.getElementById('certOrgDisplay').textContent = org;
+      document.getElementById('certSerialDisplay').textContent = serial;
+
+      const rawStorage = state.osAudit?.storage;
+      const disk = rawStorage ? (Array.isArray(rawStorage) ? (rawStorage[0] || {}) : (rawStorage || {})) : null;
+
+      const rows = [
+        { name: 'Keyboard Matrix & Switches', detail: `${testedKeys.size} keys verified in browser lab`, status: state.modules.keyboard },
+        { name: 'Trackpad & Mouse Precision', detail: `L:${mouseState.left} / R:${mouseState.right} clicks tested`, status: state.modules.mouse },
+        { name: 'Display Panel & Refresh Rate', detail: `${window.screen.width}×${window.screen.height} @ ${state.displayHz} Hz`, status: state.modules.display },
+        { name: 'Touchscreen Digitizer (9-Zone)', detail: state.modules.touch === 'NA' ? 'Non-touchscreen hardware' : `${hitZones.size}/9 zones verified`, status: state.modules.touch },
+        { name: 'Webcam, Microphone & Stereo Audio', detail: state.modules.av === 'NA' ? 'Not applicable' : 'Camera, Mic dB & L/R Speakers', status: state.modules.av },
+        { name: 'I/O Ports, USB, Bluetooth & Network', detail: state.modules.ports === 'NA' ? 'Not applicable' : 'WebUSB / BT / Battery / Ping', status: state.modules.ports },
+        { name: 'Battery Design vs. Full Capacity', detail: state.osAudit ? `${state.osAudit.battery.healthPercent}% (${state.osAudit.battery.cycleCount} cycles)` : 'Pending PS1 JSON import', status: state.osChecks.battery },
+        { name: 'Storage SMART & Bus Verification', detail: disk && disk.Model ? `${disk.Model} (${disk.BusType || 'N/A'}, ${disk.WearPercent ?? 0}% wear)` : 'Pending PS1 JSON import', status: state.osChecks.storage },
+        { name: 'Corporate MDM & Anti-Theft Lock', detail: state.osAudit ? (state.osAudit.mdm.workplaceJoined ? 'WorkplaceJoined Detected' : 'No MDM / Computrace Lock') : 'Pending PS1 JSON import', status: state.osChecks.mdm },
+        { name: 'Windows Defender & License Channel', detail: state.osAudit ? (state.osAudit.security.isKmsVolume ? 'KMS / Volume (Verify)' : 'Defender Active • Genuine OEM/Retail') : 'Pending PS1 JSON import', status: state.osChecks.security }
+      ];
+
+      document.getElementById('certMatrixBody').innerHTML = rows.map(r => {
+        const cls = r.status === 'PASS' ? 'pill-pass print-badge-pass' :
+                    r.status === 'WARN' ? 'pill-warn print-badge-warn' :
+                    r.status === 'FAIL' ? 'pill-fail print-badge-fail' :
+                    r.status === 'NA' ? 'pill-na print-badge-na' : 'pill-untested';
+        return `<tr>
+          <td class="py-2 pr-3 font-semibold">${r.name}</td>
+          <td class="py-2 pr-3 text-neutral-600 dark:text-neutral-300">${r.detail}</td>
+          <td class="py-2 text-right"><span class="status-pill ${cls}">${r.status === 'NA' ? 'N/A' : r.status}</span></td>
+        </tr>`;
+      }).join('');
+
+      // Compute Deterministic SHA-256 Digest with Offline file:// Fallback
+      const hashPayload = JSON.stringify({ mode, inspector, recipient, org, serial, modules: state.modules, osChecks: state.osChecks, osSerial: state.osAudit?.system?.serialNumber || null });
+      let hex = '';
+      try {
+        if (!window.crypto || !window.crypto.subtle) throw new Error('SubtleCrypto unavailable on insecure context');
+        const enc = new TextEncoder().encode(hashPayload);
+        const buf = await crypto.subtle.digest('SHA-256', enc);
+        hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {
+        hex = fallbackDeterministicHex64(hashPayload);
+      }
+      document.getElementById('certSha256').textContent = hex;
+      renderQrSeal(hex);
+    }
+
+    function renderQrSeal(hex) {
+      const size = 9;
+      let rects = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const isCorner = (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
+          const bitIdx = (r * size + c) % hex.length;
+          const val = parseInt(hex[bitIdx], 16);
+          if (isCorner || (val % 2 === 0)) {
+            rects += `<rect x="${c * 10}" y="${r * 10}" width="9" height="9" rx="1.5" fill="#111827" />`;
+          }
+        }
+      }
+      document.getElementById('certQrSeal').innerHTML = `<svg viewBox="0 0 90 90" class="w-full h-full">${rects}</svg>`;
+    }
+
+    /* =========================================================================
+       INIT
+    ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem('flyingegal_theme');
+      if (savedTheme) setTheme(savedTheme);
+      document.getElementById('psScriptPreview').textContent = PS_COLLECTOR_SCRIPT;
+
+      // Drag-and-Drop JSON Upload Listeners
+      const dropZone = document.getElementById('jsonDropZone');
+      if (dropZone) {
+        dropZone.addEventListener('dragover', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('border-[#007AFF]', 'bg-[#007AFF]/10');
+        });
+        dropZone.addEventListener('dragleave', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-[#007AFF]', 'bg-[#007AFF]/10');
+        });
+        dropZone.addEventListener('drop', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-[#007AFF]', 'bg-[#007AFF]/10');
+          const file = e.dataTransfer?.files?.[0];
+          if (file) parseAndImportJsonFile(file);
+        });
+      }
+
+      buildKeyboard();
+      resizeTouchCanvas();
+      initDisplayMetrics();
+      initBatteryAndNetwork();
+      updatePlaybookCommands();
+      loadSavedState();
+      updateReadinessScore();
+      updateCertificate();
+    });
+    window.addEventListener('resize', resizeTouchCanvas);
+  </script>
+</body>
+</html>
