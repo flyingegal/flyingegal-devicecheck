@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" fill="none" role="img" aria-label="FLYINGEGAL Logo">
+  <g transform="translate(100, 8)">
+    <path d="M36 27L56 35L61 46L44 43Z" fill="#A3E635"/>
+    <path d="M48 53L63 55L70 67H56L48 53Z" fill="#A3E635"/>
+    <path d="M71 42L83 33L89 41L76 51Z" fill="#A3E635"/>
+    <path d="M12 10L58 29L78 58L70 67L55 44L22 25Z" fill="#0D1015"/>
+    <path d="M19 30L50 40L55 48L27 42Z" fill="#0D1015"/>
+    <path d="M31 46L56 50L60 56L38 54Z" fill="#0D1015"/>
+    <path d="M48 56L58 60L45 78H36L46 66L32 78H21Z" fill="#0D1015"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M78 27L98 31L104 38L108 40C112 42 112 48 109 52L105 49L95 50L82 62L76 53L89 41L78 27ZM92 34L100 37L96 40L92 34Z" fill="#0D1015"/>
+  </g>
+  <text x="160" y="132" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif" font-size="32" font-weight="800" letter-spacing="4" fill="#0D1015">FLYINGEGAL</text>
+</svg>
